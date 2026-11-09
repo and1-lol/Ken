@@ -11,7 +11,7 @@ letters = {
   "c": 3,
   "d": 4,
   "e": 5,
-  "f": 6, 
+  "f": 6,
   "g": 7,
   "h": 8,
   "i": 9,
@@ -46,124 +46,65 @@ letters = {
   "8": 38,
   "9": 39,
   "0": 40,
+  ".": 41,
+  ",": 42,
+  "[": 43,
+  "]": 44,
+  ":": 45,
+  ";": 46,
 }
 
-vocab = {
-  "python": [1,1,0,1,1,0],
-  "javascript": [1,1,0,1,1,0],
-  "kenadian": [1,1,1,0,0,0],
-  "programming language": [1,1,1,0,0,1],
-  "youtuber": [1,1,1,0,0,1],
-  "founder": [1,1,1,0,1,0],
-  "is": [1,0,0,1,0,1],
-  "end": [1,1,1,1,1,1],
-  "output": [1,1,1,1,1,0],
-  "year": [1,1,1,1,0,0],
-  "what": [0, 0, 0, 0, 0, 1],
-  "how": [0, 0, 0, 0, 1, 0],
-  "why": [0, 0, 0, 0, 1, 1],
-  "who": [0, 0, 0, 1, 0, 0],
-  "where": [0, 0, 0, 1, 0, 1],
-  "when": [0, 0, 0, 1, 1, 0],
-  "which": [0, 0, 0, 1, 1, 1],
-  "whose": [0, 0, 1, 0, 0, 0],
-  "whom": [0, 0, 1, 0, 0, 1],
-  "whether": [0, 0, 1, 0, 1, 0],
-  "and": [0, 0, 1, 0, 1, 1],
-  "but": [0, 0, 1, 1, 0, 0],
-  "or": [0, 0, 1, 1, 0, 1],
-  "so": [0, 0, 1, 1, 1, 0],
-  "because": [0, 0, 1, 1, 1, 1],
-  "although": [0, 1, 0, 0, 0, 0],
-  "unless": [0, 1, 0, 0, 0, 1],
-  "while": [0, 1, 0, 0, 1, 0],
-  "since": [0, 1, 0, 0, 1, 1],
-  "though": [0, 1, 0, 1, 0, 0],
-  "of": [0, 1, 0, 1, 0, 1],
-  "to": [0, 1, 0, 1, 1, 0],
-  "in": [0, 1, 0, 1, 1, 1],
-  "for": [0, 1, 1, 0, 0, 0],
-  "on": [0, 1, 1, 0, 0, 1],
-  "with": [0, 1, 1, 0, 1, 0],
-  "at": [0, 1, 1, 0, 1, 1],
-  "by": [0, 1, 1, 1, 0, 0],
-  "from": [0, 1, 1, 1, 0, 1],
-  "about": [0, 1, 1, 1, 1, 0],
-  "through": [0, 1, 1, 1, 1, 1],
-  "between": [1, 0, 0, 0, 0, 0],
-  "under": [1, 0, 0, 0, 0, 1],
-  "against": [1, 0, 0, 0, 1, 0],
-  "the": [1, 0, 0, 0, 1, 1],
-  "a": [1, 0, 0, 1, 0, 0],
-  "an": [1, 0, 0, 1, 0, 1],
-  "this": [1, 0, 1, 1, 0, 0],  
-  "these": [1, 0, 1, 0, 0, 0],
-  "those": [1, 0, 1, 0, 0, 1],
-  "it": [1, 0, 1, 0, 1, 0],
-  "its": [1, 0, 1, 0, 1, 1],
-  "they": [1, 0, 1, 1, 0, 0],
-  "them": [1, 0, 1, 1, 0, 1],
-  "their": [1, 0, 1, 1, 1, 0],
-  "am": [1, 1, 0, 0, 0, 0],
-  "are": [1, 1, 0, 0, 0, 1],
-  "was": [1, 1, 0, 0, 1, 0],
-  "were": [1, 1, 0, 0, 1, 1],
-  "means": [1,1,1,1,0,1]
-}
-
-weight = [0,0,0,0,0,0]
-bias = 0
+weight = ([0,0,0,0,0,0], #All the same
+          [-2,-4.7,-0.4,5.3,1.1,0.5],
+          [0,0,0,0,0,0],
+          [0,0,0,0,0,0])
 
 weights2 = [0,0,0,0,0,0]
-bias2 = 0
+
+bias = 0
 
 def ask():
   ignore = ["what", "is", "a", "an", "are", "how", "why", "how", "when"]
   #Turn the query into a list 1
   print("Ken: Search Anything")
-  #query = input("Search: ").lower()
-  query = "physics"
+
+  query = input("Search: ").lower()
   process = query.translate(str.maketrans('', '',string.punctuation))
-  ask = process.split()
 
-  priority = []
-  for i in ask:
-    if i not in ignore:
-      priority.append(i)
-    else:
-      continue
+  priority = priorities(process)
+  request = priority
 
-  request = priority[0]
-  
-  result = search(priority[0])
+  result = search(priority)
+
   if result == None:
-    print("No Results")
+    print("Answer: No Results")
   else:
-    phrase = parse(result)
+    code = parse(result)
+    for i in range(4):
+      phrase = network(code, weight[i])
 
     construct(phrase, request)
 
 def parse(result):
   #parse results with network() 3
+  word_list = result
   code = []
-  bits = result.translate(str.maketrans('', '',string.punctuation))
-  word_list = bits.split()
+
   for b in word_list:
    bit = 0
    for a in b:
-    if a in letters: 
+    if a in letters:
       bit += letters[a]
     else:
       pass
    tuple = b, bit
    code.append(tuple)
-  
-  weighted_results = network(code)
-    
+
+  return code
 
 def search(subheading):
   #search wikipedia 2
-  url = f'https://en.wikipedia.org/wiki/{subheading}'
+  url = f'https://en.wikipedia.org/api/rest_v1/page/summary/{subheading}'
 
   headers = {
    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -189,40 +130,85 @@ def search(subheading):
      session = requests.Session()
      response = session.get(url, headers=headers, timeout=10)
      response.raise_for_status()
+     print("!Connected!")
 
-     soup = BeautifulSoup(response.text, 'html.parser')
-     result1 = soup.find("div", class_="mw-parser-output")
-     result = result1.find('p')
-     return result
+     data = response.json()
+     result = data.get("extract")
+
+     print("Pull:", result)
+
+     code = []
+     if not isinstance(result, list):
+      word_list = result.split()
+     else:
+      word_list = result
+
+     return word_list
 
   except Exception as e:
    print(f"Error: {e}")
-   return "No Info Found"
+   return None
 
 def construct(phrase, request):
   #construct a response 4
-  #answer = " ".join(phrase)
-  print(phrase)
+  if phrase:
+    if phrase[0] == request:
+      del phrase[0]
+  answer = " ".join(phrase)
+  print("Answer:", request, answer)
 
-def network(code):
+def network(code, wei_neu):
   #evaluate encoded data 3a
   word_pass = []
   iter = 0
   for c, d in code:
     if iter > 5 or iter < 0:
       iter = 0
-    weight_i = weight[iter]
-    value = neuron(c, weight_i)
+    weight_i = wei_neu[iter]
+    value = neuron(d, weight_i)
     if value >= 0.8:
-      word_pass.append(b)
+      word_pass.append(c)
     iter += 1
 
   return word_pass
+
+def priorities(inq):
+  iter = 0
+  winner = 0
+  victor = None
+  ignore = ["what", "is", "a", "an", "are", "how", "why", "how", "when"]
   
+  inq3 = []
+  if not isinstance(inq, list):
+    inq2 = inq.split()
+    for l in inq2:
+      if l in ignore:
+        continue
+      else:
+        inq3.append(l)
+
+  else:
+    inq3 = result
+
+  query_bits = parse(inq3)
+
+  for e, f in query_bits:
+    if iter > 5 or iter < 0:
+      iter = 0
+    weight_f = weights2[iter]
+    value = neuron(f, weight_f)
+    if value > winner:
+      winner = value
+      victor = e
+    iter += 1
+
+  return victor
+
 def neuron(input, weightA):
   #Calculate a Sigmoid for the value entered
+  print(input)
   output = input * weightA
-  weight_result = 1 / ((math.e ** (output * -1)) + 1)
+  weight_result = 1 / ((2.7182818285 ** (output * -1)) + 1)
   weight_result += bias
 
   return weight_result
