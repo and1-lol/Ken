@@ -3,6 +3,8 @@ from bs4 import BeautifulSoup
 import requests
 import string
 import textwrap
+import json
+from pyodide.http import pyfetch
 
 letters = {
   " ": 0,
@@ -99,7 +101,7 @@ def ask(quest):
   priority, skip = priorities(process, math_case)
 
   if skip is not True:
-    result = search(priority)
+    result = await search(priority)
   else:
     result = priority
 
@@ -126,42 +128,27 @@ def parse(result):
 
   return code
 
-def search(subheading):
-  #search wikipedia 2
-  url = f'https://en.wikipedia.org/api/rest_v1/page/summary/{subheading}'
+async def search(subheading):
+    url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{subheading.replace(' ', '_')}"
 
-  headers = {
-   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
-   'Accept-Language': 'en-US,en;q=0.9',
-   'Connection': 'keep-alive',
-   'Upgrade-Insecure-Requests': '1',
-   'Cache-Control': 'max-age=0',
-   'Referer': 'https://www.google.com/',
-   'Accept-Encoding': 'gzip, deflate, br',
-   'DNT': '1',
-   'Sec-Fetch-Dest': 'document',
-   'Sec-Fetch-Mode': 'navigate',
-   'Sec-Fetch-Site': 'cross-site',
-   'Sec-Fetch-User': '?1',
-   'Sec-Ch-Ua': '"Chromium";v="124", "Google Chrome";v="124", "Not-A;Brand";v="99"',
-   'Sec-Ch-Ua-Mobile': '?0',
-   'Sec-Ch-Ua-Platform': '"Windows"',
-   'Priority': 'u=0, i'
- }
+    try:
+        response = await pyfetch(url)
 
-  try:
-     session = requests.Session()
-     response = session.get(url, headers=headers, timeout=10)
-     response.raise_for_status()
+        if response.status != 200:
+            return "Result Not Found"
 
-     data = response.json()
-     result = data.get("extract")
+        data = await response.json()
 
-     return result
+        result = data.get("extract")
 
-  except Exception as e:
-   return "Result Not Found"
+        if not result:
+            return "Result Not Found"
+
+        return result
+
+    except Exception as e:
+        return f"Search Error: {e}"
+
 
 def priorities(inq, math):
   iter = 0
