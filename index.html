@@ -116,7 +116,7 @@
         pyodide.globals.set("quest", query);
 
         // Call Ken's ask() function
-        const result = pyodide.runPython("ask(quest)");
+        const result = await pyodide.runPythonAsync("ask(quest)");
 
         // Print returned value
         output.textContent = String(result);
