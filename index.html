@@ -3,20 +3,68 @@
 <html>
 <head>
   <title>Ken</title>
+
   <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+
+  <style>
+    body {
+      background: #222;
+      color: white;
+      font-family: monospace;
+      padding: 25px;
+      font-size: 20px;
+    }
+
+    h1 {
+      font-size: 36px;
+    }
+
+    input {
+      width: 90%;
+      padding: 15px;
+      font-size: 20px;
+      background: #333;
+      color: white;
+      border: 1px solid #777;
+    }
+
+    button {
+      padding: 14px 25px;
+      font-size: 18px;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+
+    #output {
+      background: #333;
+      border: 1px solid #777;
+      padding: 20px;
+      min-height: 180px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  </style>
 </head>
 
 <body>
 
   <h1>Ken</h1>
 
-  <p id="status">Initializing...</p>
+  <p id="status">Initializing Python...</p>
 
-  <input id="search" placeholder="Search...">
-  <button id="submit" onclick="send()" disabled>Submit</button>
+  <h2>Search:</h2>
 
-  <h2>Output:</h2>
-  <pre id="output">Waiting...</pre>
+  <input id="search" placeholder="Enter your query...">
+
+  <br>
+
+  <button id="submit" onclick="send()" disabled>
+    Submit
+  </button>
+
+  <h2>Ken Output:</h2>
+
+  <div id="output">Waiting for input...</div>
 
   <script>
     let pyodide;
@@ -25,9 +73,13 @@
       try {
         pyodide = await loadPyodide();
 
-        await pyodide.loadPackage("beautifulsoup4");
-        await pyodide.loadPackage("requests");
+        // Load required libraries
+        await pyodide.loadPackage([
+          "beautifulsoup4",
+          "requests"
+        ]);
 
+        // Load Python backend
         const response = await fetch("./main.py");
 
         if (!response.ok) {
@@ -36,9 +88,12 @@
 
         const code = await response.text();
 
+        // Initialize Python
         await pyodide.runPythonAsync(code);
 
-        document.getElementById("status").textContent = "Python Ready";
+        document.getElementById("status").textContent =
+          "Python Ready";
+
         document.getElementById("submit").disabled = false;
 
       } catch (error) {
@@ -50,19 +105,24 @@
     async function send() {
       const query = document.getElementById("search").value;
 
+      if (!query.trim()) return;
+
+      const output = document.getElementById("output");
+
       try {
-        document.getElementById("output").textContent = "Processing...";
+        output.textContent = "Processing...";
 
-        pyodide.globals.set("query", query);
+        // Send input to Python
+        pyodide.globals.set("quest", query);
 
-        const result = pyodide.runPython("ask(query)");
+        // Call Ken's ask() function
+        const result = pyodide.runPython("ask(quest)");
 
-        document.getElementById("output").textContent =
-          result === null ? "No return value" : String(result);
+        // Print returned value
+        output.textContent = String(result);
 
       } catch (error) {
-        document.getElementById("output").textContent =
-          "Error: " + error;
+        output.textContent = "Error: " + error;
       }
     }
 
