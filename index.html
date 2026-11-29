@@ -25,6 +25,8 @@
       try {
         pyodide = await loadPyodide();
 
+        await pyodide.loadPackage("beautifulsoup4");
+
         const response = await fetch("./main.py");
 
         if (!response.ok) {
