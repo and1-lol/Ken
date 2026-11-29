@@ -88,7 +88,7 @@ weight2 = ([-0.7158520782474636, 4.699997746569741, -0.907501930398285, -3.7, -0
 bias = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 bias2 = [-1.6309163775163666]
 
-def ask(quest):
+async def ask(quest):
   ignore = ["what", "is", "a", "an", "are", "how", "why", "how", "when"]
   #Turn the query into a list 1
 
