@@ -1,11 +1,11 @@
 import math
-import json
 from bs4 import BeautifulSoup
 import requests
 import string
+import textwrap
 
 letters = {
-  " ": 41,
+  " ": 0,
   "a": 1,
   "b": 2,
   "c": 3,
@@ -54,42 +54,64 @@ letters = {
   ";": 46,
 }
 
-weight = ([0,0,0,0,0,0], #All the same
-          [-2,-4.7,-0.4,5.3,1.1,0.5],
-          [0,0,0,0,0,0],
-          [0,0,0,0,0,0])
+weights = ([11.20244618592803, -0.0, -0.4746942267589965, -0.03793052935568949, 19.746379657878233, -2.5317025428157947], #Weight 0.  Total 24
+          [0.23576116326679217, -0.06800051791607709, 0.3075813992538169, -0.034256205629163074, 0.2723861585135233, -0.13459072974464398], #1
+          [-7, 4, 9, -2, 0, 6],
+          [3, -9, 1, 8, -4, 5],
+          [-1, 7, -6, 2, 10, -8],
+          [5, -3, 0, -10, 4, 2],
+          [8, 1, -5, 6, -9, 3],
+          [-4, 9, -2, 7, 1, -6],
+          [2, -8, 10, -1, 5, 0],
+          [-10, 6, 3, -7, 8, -3],
+          [4, -5, 9, 0, -2, 7], #10
+          [-6, 2, -9, 4, 1, 10],
+          [7, -1, 5, -8, 3, -4],
+          [0, 10, -3, 6, -5, 2],
+          [-9, 3, 8, -4, 7, -1],
+          [6, -7, 2, 9, -10, 4],
+          [-2, 5, -8, 1, 6, -5],
+          [9, -4, 7, -3, 0, 8],
+          [-8, 1, -6, 10, -2, 5],
+          [3, -10, 4, -5, 9, -7],
+          [-5, 8, -1, 3, -6, 10], #20
+          [1, -6, 6, -9, 2, -3],
+          [10, -2, 3, 5, -7, 1],
+          [-3, 7, -10, 2, 4, -8],
+          [6, -9, 0, 8, -1, 4], #24
+           )
+weight2 = ([-0.7158520782474636, 4.699997746569741, -0.907501930398285, -3.7, -0.9073912373828361, -4.1],
+           [0, 0, 0, 0, 0, 0 ])#is placeholder
 
-weights2 = [0,0,0,0,0,0]
-
-bias = 0
+bias = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+bias2 = [-1.6309163775163666]
 
 def ask():
   ignore = ["what", "is", "a", "an", "are", "how", "why", "how", "when"]
   #Turn the query into a list 1
-  print("Ken: Search Anything")
 
   query = input("Search: ").lower()
-  process = query.translate(str.maketrans('', '',string.punctuation))
 
-  priority = priorities(process)
-  request = priority
+  punctuation_without_math = string.punctuation.translate(str.maketrans('', '','+-x/*'))
+  process = query.translate(str.maketrans('', '', punctuation_without_math))
 
-  result = search(priority)
+  math_case = process.split()
+  priority, skip = priorities(process, math_case)
 
-  if result == None:
-    print("Answer: No Results")
+  if skip is not True:
+    result = search(priority)
   else:
-    code = parse(result)
-    for i in range(4):
-      phrase = network(code, weight[i])
+    result = priority
 
-    construct(phrase, request)
+  chunks = textwrap.wrap(result, width=100)
+  return f"Ken (Wikipedia): {result}"
 
 def parse(result):
   #parse results with network() 3
   word_list = result
   code = []
 
+  count = 0
   for b in word_list:
    bit = 0
    for a in b:
@@ -97,6 +119,8 @@ def parse(result):
       bit += letters[a]
     else:
       pass
+    count += 1
+   bit = bit / count
    tuple = b, bit
    code.append(tuple)
 
@@ -130,54 +154,21 @@ def search(subheading):
      session = requests.Session()
      response = session.get(url, headers=headers, timeout=10)
      response.raise_for_status()
-     print("!Connected!")
 
      data = response.json()
      result = data.get("extract")
 
-     print("Pull:", result)
-
-     code = []
-     if not isinstance(result, list):
-      word_list = result.split()
-     else:
-      word_list = result
-
-     return word_list
+     return result
 
   except Exception as e:
-   print(f"Error: {e}")
-   return None
+   return "Result Not Found"
 
-def construct(phrase, request):
-  #construct a response 4
-  if phrase:
-    if phrase[0] == request:
-      del phrase[0]
-  answer = " ".join(phrase)
-  print("Answer:", request, answer)
-
-def network(code, wei_neu):
-  #evaluate encoded data 3a
-  word_pass = []
-  iter = 0
-  for c, d in code:
-    if iter > 5 or iter < 0:
-      iter = 0
-    weight_i = wei_neu[iter]
-    value = neuron(d, weight_i)
-    if value >= 0.8:
-      word_pass.append(c)
-    iter += 1
-
-  return word_pass
-
-def priorities(inq):
+def priorities(inq, math):
   iter = 0
   winner = 0
   victor = None
-  ignore = ["what", "is", "a", "an", "are", "how", "why", "how", "when"]
-  
+  ignore = ["what", "is", "a", "an", "are", "how", "why", "how", "when", "the", "to", "where"]
+
   inq3 = []
   if not isinstance(inq, list):
     inq2 = inq.split()
@@ -188,29 +179,113 @@ def priorities(inq):
         inq3.append(l)
 
   else:
-    inq3 = result
+    inq3 = inq
 
   query_bits = parse(inq3)
 
-  for e, f in query_bits:
-    if iter > 5 or iter < 0:
-      iter = 0
-    weight_f = weights2[iter]
-    value = neuron(f, weight_f)
-    if value > winner:
-      winner = value
-      victor = e
+  think = []
+  for a in inq3:
+   if len(a) > 1:
+    for z in a:
+      think.append(z)
+   else:
+    think.append(a)
+
+  for a in think:
+    if a in letters:
+      nu = letters[a]
+      if nu > 29 and nu < 41:
+        noe = weight2[0]
+        bi2 = bias2[0]
+        input = query_bits[0]
+        input = input[1]
+        eval = neuron(input, noe, bi2)
+
+        if eval > 0.6:
+         try:
+          if "+" in inq3:
+            answer = int(math[0]) + int(math[2])
+          elif "-" in inq3:
+            answer = int(math[0]) - int(math[2])
+          elif "*" in inq3:
+            answer = int(math[0]) * int(math[2])
+          elif "/" in inq3:
+            answer = int(math[0]) / int(math[2])
+          else:
+            break
+
+          answer = f"{answer}"
+          return answer, True
+         except Exception as e:
+          print(e)
+        else:
+          break
+      else:
+         break
+
+  iter = 1
+  layer1 = []
+  for e, f in query_bits: #Opening layer
+    wei = weights[0]
+    bi = bias[0]
+    output = neuron(f, wei, bi)
+
+    tup = e, output
+    layer1.append(tup)
+
+  sort = sorted(layer1, key=lambda x: x[1])[:6]
+
+  layer2 = []
+  for g, h in sort: #Second Layer + Evaluation for the group
+    individ = []
+    for _ in range(2):
+      wei = weights[iter]
+      bi = bias[iter]
+      individ_ = neuron(h, wei, bi)
+      individ.append(individ_)
+      iter += 1
+
+    de = 0
+    for j in individ:
+      if j > de:
+        de = j
+
+    tup2 = g, de
+    layer2.append(tup2)
+
+  iter = 13
+  layer3 = []
+  for i, j in layer2: #Layer 3
+    wei = weights[iter]
+    bi = bias[iter]
+    output2 = neuron(j, wei, bi)
+
+    tup3 = i, output2
+    layer3.append(tup3)
     iter += 1
 
-  return victor
+  iter = 19
+  victor_n = 0
+  dataset = []
+  for k, l in layer3: #Layer 4 Evalutation    SET UP FOR EXPANSION FUNCTION: layer(tuplelist)
+    wei = weights[iter]
+    bi = bias[iter]
+    output3 = neuron(l, wei, bi)
+    iter += 1
+    tup4 = k, output3
+    dataset.append(tup4)
+    if output3 > victor_n:
+      victor_n = output3
+      victor = k
 
-def neuron(input, weightA):
+  return victor, False
+
+def neuron(input, weightB, bias):
   #Calculate a Sigmoid for the value entered
-  print(input)
-  output = input * weightA
-  weight_result = 1 / ((2.7182818285 ** (output * -1)) + 1)
-  weight_result += bias
+  weight_result = 0
+  for weightA in weightB:
+    output = input * weightA
+    output += bias
+    weight_result += 1 / ((2.7182818285 ** (output * -1)) + 1)
 
   return weight_result
-
-ask()
