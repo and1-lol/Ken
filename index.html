@@ -10,8 +10,10 @@
 
   <h1>Ken</h1>
 
+  <p id="status">Initializing...</p>
+
   <input id="search" placeholder="Search...">
-  <button onclick="send()">Submit</button>
+  <button id="submit" onclick="send()" disabled>Submit</button>
 
   <h2>Output:</h2>
   <pre id="output">Waiting...</pre>
@@ -20,22 +22,45 @@
     let pyodide;
 
     async function initialize() {
-      pyodide = await loadPyodide();
+      try {
+        pyodide = await loadPyodide();
 
-      let response = await fetch("main.py");
-      let code = await response.text();
+        const response = await fetch("./main.py");
 
-      await pyodide.runPythonAsync(code);
+        if (!response.ok) {
+          throw new Error("Could not load main.py");
+        }
+
+        const code = await response.text();
+
+        await pyodide.runPythonAsync(code);
+
+        document.getElementById("status").textContent = "Python Ready";
+        document.getElementById("submit").disabled = false;
+
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "Error: " + error;
+      }
     }
 
     async function send() {
       const query = document.getElementById("search").value;
 
-      pyodide.globals.set("query", query);
+      try {
+        document.getElementById("output").textContent = "Processing...";
 
-      const result = pyodide.runPython("ask(query)");
+        pyodide.globals.set("query", query);
 
-      document.getElementById("output").textContent = result;
+        const result = pyodide.runPython("ask(query)");
+
+        document.getElementById("output").textContent =
+          result === null ? "No return value" : String(result);
+
+      } catch (error) {
+        document.getElementById("output").textContent =
+          "Error: " + error;
+      }
     }
 
     initialize();
