@@ -1,0 +1,40 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ken</title>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+</head>
+<body>
+
+  <input id="search" placeholder="Search:">
+  <button onclick="run()">Search</button>
+
+  <pre id="output"></pre>
+
+  <script>
+    let pyodide;
+
+    async function initialize() {
+      pyodide = await loadPyodide();
+
+      pyodide.runPython(`
+def ask(query):
+    output = "Ken received: " + query
+    return output
+      `);
+    }
+
+    async function run() {
+      const query = document.getElementById("search").value;
+
+      const result = pyodide.globals.get("ask") (query);
+
+      document.getElementById("output").textContent = result;
+    }
+
+    initialize();
+  </script>
+
+</body>
+</html>
