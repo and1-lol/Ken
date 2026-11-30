@@ -94,7 +94,7 @@ async def ask(quest):
 
   query = quest.lower()
 
-  punctuation_without_math = string.punctuation.translate(str.maketrans('', '','+-x/*'))
+  punctuation_without_math = string.punctuation.translate(str.maketrans('', '','+-x/*_'))
   process = query.translate(str.maketrans('', '', punctuation_without_math))
 
   math_case = process.split()
